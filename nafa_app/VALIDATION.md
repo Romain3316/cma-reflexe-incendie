@@ -4,4 +4,6 @@
 - Recherche réelle sur un établissement artisanal public : les deux API ont répondu ; le SIRET exact et le futur NAFA ont été retrouvés. Aucun résultat de cette entreprise n’est embarqué.
 - PDF inspecté visuellement, texte et accents lisibles.
 - Interface exécutée avec Streamlit AppTest. Inspection visuelle dans un navigateur non réalisée : navigateur local indisponible et téléchargement bloqué. Le rendu mobile reste à contrôler sur le poste de déploiement.
-- Aucune mise en production ou publication externe effectuée.
+- Refonte CMA : logo Nouvelle-Aquitaine, palette bleu marine/rouge, parcours en trois étapes et cartes de comparaison.
+- PDF CMA de démonstration contrôlé visuellement sur deux pages : synthèse, démarches, précisions et sources.
+- Publication sur la branche `feat/nafa-repere` ; déploiement Streamlit indépendant.

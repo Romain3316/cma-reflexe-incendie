@@ -3,26 +3,19 @@ from datetime import date
 import streamlit as st
 from core import DATA, CMA, DGE, INSEE, SIMULATOR, ROUTES, fmt, norm, now, lookup, local_codes, manual_lookup, question
 from pdf_export import make_pdf
+from branding import apply_style, header, steps, code_card, LOGO
 
 st.set_page_config(page_title='NAFA Repère • Réforme 2027', page_icon='🧭', layout='wide')
-st.markdown('''<style>
-.block-container{max-width:1180px;padding-top:2rem;padding-bottom:3rem}
-.hero{background:#163d67;color:#fff;padding:30px 34px;border-radius:20px;margin-bottom:24px}
-.hero h1{color:#fff;font-size:2.5rem;margin:5px 0 10px}.hero p{color:#e0eaf6;margin:0;font-size:1.04rem}
-.eyebrow{letter-spacing:.13em;font-size:.78rem;color:#f5cf7a;font-weight:700}
-[data-testid="stMetric"]{border:1px solid #dfe6ee;border-radius:14px;padding:15px}
-[data-testid="stSidebar"]{border-right:1px solid #dfe6ee}
-</style>''', unsafe_allow_html=True)
+apply_style()
 
 with st.sidebar:
-    st.markdown('### 🧭 NAFA Repère')
-    st.caption('PREMIÈRE VERSION • 0.1')
+    st.image(str(LOGO), width=205)
+    st.markdown('### CMA NAFA Repère')
+    st.caption('VÉRIFICATION DES CODES D’ACTIVITÉ')
     mode = st.radio('Votre espace', ['Artisan', 'Collaborateur CMA'])
     page = st.radio('Navigation', ['Vérifier un établissement', 'Rechercher un métier / code', 'Comprendre les démarches', 'Sources et méthode'])
     st.divider()
-    st.markdown('**Besoin d’un accompagnement ?**')
-    st.markdown('### 3006')
-    st.caption('Contact CMA • service et appel gratuits')
+    st.markdown('<div class="cma-contact">Votre CMA vous accompagne<strong>3006</strong><small>Service et appel gratuits</small></div>', unsafe_allow_html=True)
     st.link_button('Simulateur national', SIMULATOR)
     if st.button('Effacer la session', use_container_width=True):
         for key in list(st.session_state):
@@ -30,7 +23,7 @@ with st.sidebar:
         st.rerun()
     st.caption('Les recherches sont conservées dans la session uniquement. Les SIRET saisis sont transmis aux services publics interrogés. Aucun dossier n’est envoyé à la CMA par cette application.')
 
-st.markdown('''<div class="hero"><div class="eyebrow">ARTISANAT · NOUVELLE NOMENCLATURE</div><h1>Vos codes changent.<br>Gardez vos repères.</h1><p>Retrouvez votre établissement, comprenez la correspondance et identifiez la bonne démarche.</p></div>''', unsafe_allow_html=True)
+header()
 st.caption('NAFA 2025 • entrée en vigueur le 1er janvier 2027 • Prototype d’aide à la vérification, sans valeur de décision administrative.')
 
 
@@ -65,6 +58,7 @@ def guidance(context, code, candidates, uid):
 
 
 if page == 'Vérifier un établissement':
+    steps()
     st.subheader('1. Retrouver votre établissement')
     st.write('Saisissez le SIRET figurant sur votre extrait d’immatriculation. Les codes APE et NAFA seront recherchés séparément.')
     with st.form('siret_form'):
@@ -80,10 +74,6 @@ if page == 'Vérifier un établissement':
             st.error(str(exc))
     result = st.session_state.get('result')
     if not result:
-        a,b,c = st.columns(3)
-        a.markdown('**01 · Identifier**\n\nRetrouver le bon établissement.')
-        b.markdown('**02 · Comprendre**\n\nComparer les codes et les libellés.')
-        c.markdown('**03 · Agir**\n\nChoisir la démarche adaptée.')
         st.info('Sans SIRET ou pour explorer un métier, utilisez « Rechercher un métier / code » dans le menu.')
     else:
         uid = 'siret_'+str(st.session_state.get('revision', 0))
@@ -113,13 +103,9 @@ if page == 'Vérifier un établissement':
             uid += '_'+str(index)
             a,b = st.columns(2)
             with a:
-                st.markdown('**NAFA / APRM de départ**')
-                st.markdown('### '+fmt(activity.get('code_aprm')))
-                st.write(activity.get('libelle_aprm') or 'Libellé non disponible')
+                code_card('NAFA / APRM de départ', fmt(activity.get('code_aprm')), activity.get('libelle_aprm') or 'Libellé non disponible')
             with b:
-                st.markdown('**NAFA 2025 renvoyé par la CMA**')
-                st.markdown('### '+fmt(activity.get('nafa2025')))
-                st.write(activity.get('libelle_nafa2025') or 'Libellé non disponible')
+                code_card('NAFA 2025 • résultat CMA', fmt(activity.get('nafa2025')), activity.get('libelle_nafa2025') or 'Libellé non disponible', new=True)
             if activity.get('origine_regle') == 'DEFAUT':
                 st.warning('Choix effectué par défaut : vérifiez particulièrement le libellé avec votre activité réelle.')
             elif len(activity.get('candidats') or []) > 1:
@@ -196,3 +182,5 @@ else:
     st.download_button('Télécharger le dossier de référence', (DATA/'Dossier_NAFA_2027.html').read_bytes(), 'Dossier_NAFA_2027.html', mime='text/html')
     st.info('Limites de la première version : pas de dépôt de formalité, pas de validation réglementaire automatique par métier, pas de traitement de fichiers en masse. Les conditions de réutilisation et de disponibilité des API devront être validées avant diffusion à grande échelle.')
     st.caption('Les données d’établissement ne sont pas enregistrées sur disque par l’application. Les exports sont produits à la demande dans votre session. Les prestataires API et l’hébergeur peuvent disposer de leurs propres journaux techniques.')
+
+st.markdown('<div class="cma-foot">CMA Nouvelle-Aquitaine · Gironde &nbsp; | &nbsp; Contact : 3006<br>Un outil d’aide à la vérification. La situation de l’entreprise reste à examiner selon son activité réelle.</div>', unsafe_allow_html=True)
