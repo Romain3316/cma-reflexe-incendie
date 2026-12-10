@@ -1,0 +1,90 @@
+{
+  "date": "2026-12-10",
+  "sources": [
+    {
+      "titre": "Décret 2025-736 : NAF 2025, calendrier et portée du code APE",
+      "url": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000052019213",
+      "nature": "Texte réglementaire"
+    },
+    {
+      "titre": "Décret 2026-87 : révision du périmètre artisanal",
+      "url": "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000053482499",
+      "nature": "Texte réglementaire"
+    },
+    {
+      "titre": "Arrêté du 24 août 2026 et annexe NAFA 2025",
+      "url": "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000054861518",
+      "nature": "Texte réglementaire"
+    },
+    {
+      "titre": "Code de commerce R123-223 : attribution et articulation APE/NAFA",
+      "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006258809",
+      "nature": "Texte réglementaire"
+    },
+    {
+      "titre": "Code de commerce R123-293-1 : rectification des divergences ou omissions RNE",
+      "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051738056",
+      "nature": "Texte réglementaire, version depuis le 15 juin 2025"
+    },
+    {
+      "titre": "Code de l’artisanat L121-1 : activités exigeant une qualification",
+      "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047362238",
+      "nature": "Texte législatif"
+    },
+    {
+      "titre": "DGE : FAQ de la réforme NAFA",
+      "url": "https://www.entreprises.gouv.fr/secteurs-dactivite/les-secteurs-du-commerce-de-lartisanat-et-de-la-restauration-en-france/activites",
+      "nature": "Doctrine et procédure administrative"
+    },
+    {
+      "titre": "DGE : table de passage définitive, novembre 2026 corrigé",
+      "url": "https://www.entreprises.gouv.fr/files/files/Actualites/2026/20260518_tableau_NAF_NAFA.xlsx",
+      "nature": "Référentiel technique téléchargé"
+    },
+    {
+      "titre": "Insee : révision du code APE",
+      "url": "https://www.insee.fr/fr/information/6790269?question=comment-modifier-le-code-ape-d-une-entreprise",
+      "nature": "Procédure administrative"
+    },
+    {
+      "titre": "Insee : correction du futur code APE",
+      "url": "https://www.insee.fr/fr/information/6790269?question=est-ce-que-je-peux-modifier-le-code-naf-2025-de-mon-entreprise",
+      "nature": "Procédure administrative"
+    },
+    {
+      "titre": "INPI : correction des données du RNE",
+      "url": "https://www.inpi.fr/realiser-demarches/formalites-dentreprises/mettre-jour-registre-national-entreprises-rne",
+      "nature": "Procédure administrative"
+    },
+    {
+      "titre": "Service Public : détermination de l’activité principale",
+      "url": "https://entreprendre.service-public.gouv.fr/vosdroits/F33050",
+      "nature": "Information administrative"
+    },
+    {
+      "titre": "CMA France : documentation de l’API",
+      "url": "https://apiopendata.artisanat.fr/docs",
+      "nature": "Documentation technique"
+    },
+    {
+      "titre": "CMA France : spécification OpenAPI",
+      "url": "https://apiopendata.artisanat.fr/openapi.json",
+      "nature": "Spécification téléchargée"
+    },
+    {
+      "titre": "CMA France : simulateur et contact CMA",
+      "url": "https://data.artisanat.fr/simulateur/",
+      "nature": "Service officiel"
+    },
+    {
+      "titre": "Insee : calendrier technique de bascule Sirene",
+      "url": "https://www.insee.fr/fr/information/9053325",
+      "nature": "Documentation technique"
+    },
+    {
+      "titre": "DINUM : recherche d’entreprises et limites de diffusion",
+      "url": "https://www.data.gouv.fr/dataservices/api-recherche-dentreprises",
+      "nature": "Documentation technique"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from streamlit.testing.v1 import AppTest
+import core
+APP=Path(__file__).resolve().parents[1]/'app.py'
+
+def test_offline_ui_and_exports():
+    at=AppTest.from_file(str(APP)).run(timeout=20)
+    assert not at.exception
+    at.sidebar.radio[1].set_value('Rechercher un métier / code').run()
+    at.text_input[0].set_value('boulangerie').run()
+    at.checkbox[0].set_value(False).run()
+    next(b for b in at.button if b.label=='Voir la correspondance').click().run(timeout=20)
+    assert not at.exception
+    assert len(at.get('download_button'))==1
+    at.sidebar.radio[0].set_value('Collaborateur CMA').run()
+    assert len(at.get('download_button'))==2
+    next(s for s in at.selectbox if s.label.startswith('Quelle situation')).set_value('Le RNE ne reprend pas correctement ce qui a déjà été déclaré').run()
+    assert not at.exception
+    assert any('gratuite' in m.value for m in at.markdown)
+    for page in ['Comprendre les démarches','Sources et méthode']:
+        at.sidebar.radio[1].set_value(page).run()
+        assert not at.exception
+
+
+def test_siret_ui_and_stale_result_clear(monkeypatch):
+    def fake(url,params=None):
+        if url==core.SEARCH:
+            data={'results':[{'nom_complet':'Entreprise de test','siege':{'siret':'13002526500013','adresse':'Adresse de test','activite_principale':'10.71C'},'matching_etablissements':[]}]}
+        else:
+            data={'siret':'13002526500013','regles_version':'TEST','activites':[{'code_aprm':'1071CA','nafa2025':'1071HA','origine_regle':'DEFAUT','candidats':[{'code':'1071HA','libelle':'Magasin'},{'code':'1071HB','libelle':'Marchés'}]}]}
+        return {'status':'ok','data':data,'message':''}
+    monkeypatch.setattr(core,'get_json',fake)
+    at=AppTest.from_file(str(APP)).run()
+    at.text_input[0].set_value('13002526500013')
+    next(b for b in at.button if b.label=='Rechercher mon établissement').click().run(timeout=20)
+    assert not at.exception
+    assert any('par défaut' in w.value for w in at.warning)
+    assert len(at.get('download_button'))==1
+    at.text_input[0].set_value('123')
+    next(b for b in at.button if b.label=='Rechercher mon établissement').click().run()
+    assert len(at.error)==1
+    assert len(at.get('download_button'))==0
+
+
+def test_empty_siret_response(monkeypatch):
+    monkeypatch.setattr(core,'get_json',lambda *a,**kw: {'status':'empty','data':None,'message':''})
+    at=AppTest.from_file(str(APP)).run()
+    at.text_input[0].set_value('13002526500013')
+    next(b for b in at.button if b.label=='Rechercher mon établissement').click().run(timeout=20)
+    assert not at.exception
+    assert any('Aucun NAFA' in w.value for w in at.warning)
