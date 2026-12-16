@@ -16,6 +16,7 @@ def test_offline_ui_and_exports():
     assert len(at.get('download_button'))==1
     at.sidebar.radio[0].set_value('Collaborateur CMA').run()
     assert len(at.get('download_button'))==2
+    next(r for r in at.radio if r.label=="Parcours").set_value("Orientation rapide").run()
     next(s for s in at.selectbox if s.label.startswith('Quelle situation')).set_value('Le RNE ne reprend pas correctement ce qui a déjà été déclaré').run()
     assert not at.exception
     assert any('gratuite' in m.value for m in at.markdown)
@@ -51,3 +52,24 @@ def test_empty_siret_response(monkeypatch):
     next(b for b in at.button if b.label=='Rechercher mon établissement').click().run(timeout=20)
     assert not at.exception
     assert any('Aucun NAFA' in w.value for w in at.warning)
+
+
+def test_private_guide_and_changeover():
+    import json
+    from datetime import date
+    from diagnostic import CASES
+    rows = {k: [k+' Exemple', 'Contrôle interne', 'Avant ou\nAprès', 'A', 'B', 'C', 'D'] for k in CASES}
+    at = AppTest.from_file(str(APP), default_timeout=20).run()
+    at.sidebar.radio[0].set_value('Collaborateur CMA').run()
+    at.get('file_uploader')[0].upload('test.json', json.dumps(rows).encode(), 'application/json').run()
+    at.checkbox[0].check().run()
+    at.selectbox[0].select_index(1).run()
+    at.selectbox[1].select_index(4).run()
+    at.selectbox[2].select_index(1).run()
+    at.date_input[0].set_value(date(2026,12,31)).run()
+    assert any('Avant' in i.value for i in at.info)
+    at.date_input[0].set_value(date(2027,1,1)).run()
+    assert any('Après' in i.value for i in at.info)
+    at.sidebar.radio[0].set_value('Artisan').run()
+    assert not at.exception and not at.get('file_uploader')
+    assert not any('Contrôle interne' in i.value for i in at.text)

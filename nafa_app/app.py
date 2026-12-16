@@ -1,5 +1,7 @@
 import json
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+from diagnostic import reference, show_case, guided, followup
 import streamlit as st
 from core import DATA, CMA, DGE, INSEE, SIMULATOR, ROUTES, fmt, norm, now, lookup, local_codes, manual_lookup, question
 from pdf_export import make_pdf
@@ -13,18 +15,25 @@ with st.sidebar:
     st.markdown('### CMA NAFA Repère')
     st.caption('VÉRIFICATION DES CODES D’ACTIVITÉ')
     mode = st.radio('Votre espace', ['Artisan', 'Collaborateur CMA'])
-    page = st.radio('Navigation', ['Vérifier un établissement', 'Rechercher un métier / code', 'Comprendre les démarches', 'Sources et méthode'])
+    agent = mode == 'Collaborateur CMA'
+    today = datetime.now(ZoneInfo('Europe/Paris')).date()
+    day = st.date_input('Date de traitement des fiches', today, format='DD/MM/YYYY') if agent else today
+    day = day or today
+    rows = reference() if agent else {}
+    page = st.radio('Navigation', ['Vérifier un établissement', 'Rechercher un métier / code', 'Comprendre les démarches', 'Sources et méthode', 'Fiches métier'], key='navigation')
     st.divider()
     st.markdown('<div class="cma-contact">Votre CMA vous accompagne<strong>3006</strong><small>Service et appel gratuits</small></div>', unsafe_allow_html=True)
     st.link_button('Simulateur national', SIMULATOR)
     if st.button('Effacer la session', use_container_width=True):
+        epoch = st.session_state.get("guide_epoch", 0) + 1
         for key in list(st.session_state):
             del st.session_state[key]
+        st.session_state['guide_epoch'] = epoch
         st.rerun()
     st.caption('Les recherches sont conservées dans la session uniquement. Les SIRET saisis sont transmis aux services publics interrogés. Aucun dossier n’est envoyé à la CMA par cette application.')
 
 header()
-st.caption('NAFA 2025 • entrée en vigueur le 1er janvier 2027 • Prototype d’aide à la vérification, sans valeur de décision administrative.')
+st.caption('V2 • NAFA 2025 • entrée en vigueur le 1er janvier 2027 • Prototype d’aide à la vérification, sans valeur de décision administrative.')
 
 
 def show_candidates(candidates):
@@ -39,25 +48,35 @@ def guidance(context, code, candidates, uid):
     st.info(question(code))
     notes = st.text_area('Précisions sur l’activité réelle (facultatif)', key=f'notes_{uid}', max_chars=5000, placeholder='Prestations, produits, vente en magasin ou sur les marchés, activités secondaires…')
     proposed = st.selectbox('Un autre libellé semble-t-il plus adapté ?', ['À déterminer'] + [fmt(c['code'])+' — '+c.get('libelle','') for c in candidates], key=f'proposed_{uid}') if len(candidates) > 1 else 'À déterminer'
-    situation = st.selectbox('Quelle situation décrit le mieux votre besoin ?', list(ROUTES), key=f'situation_{uid}')
-    heading, text, url = ROUTES[situation]
+    choice = st.radio('Parcours', ['Diagnostic guidé', 'Orientation rapide'], horizontal=True, key='path_'+uid)
+    if choice == 'Diagnostic guidé':
+        situation, (heading, text, url), case = guided(uid, rows, day, agent)
+    else:
+        situation = st.selectbox('Quelle situation décrit le mieux votre besoin ?', list(ROUTES), key=f'situation_{uid}')
+        heading, text, url = ROUTES[situation]
+        case = situation
     with st.container(border=True):
         st.markdown('#### '+heading)
         st.write(text)
         st.link_button('Ouvrir le service / les instructions', url)
     if proposed != 'À déterminer':
         st.caption('Le libellé sélectionné est une préférence à examiner, pas une correction enregistrée.')
-    if mode == 'Collaborateur CMA':
-        with st.expander('Points à contrôler avec l’entreprise'):
-            st.write('• SIRET exact et établissement actif\n• Activités déjà déclarées et éventuelle évolution réelle\n• Distinction APE / NAFA et activités secondaires\n• Justificatifs de la déclaration initiale\n• Répartition des activités si nécessaire, sans appliquer un critère unique à tous les métiers\n• Qualification et conditions d’exercice selon les actes réellement réalisés')
     sections = context + [('Déclaration de l’utilisateur', situation), ('Précisions de l’utilisateur', notes or 'Non renseignées'), ('Autre libellé envisagé — à vérifier', proposed), ('Orientation', heading+'\n'+text+'\n'+url), ('Portée du document', 'Résultat informatif, non validé par la CMA. Aucune demande de correction n’a été transmise. Les codes ne suffisent pas à déterminer les qualifications et obligations professionnelles. Contact CMA : 3006.')]
     pdf = make_pdf('NAFA Repère — Fiche de vérification', sections)
     st.download_button('Télécharger ma fiche PDF', pdf, file_name='Verification_NAFA.pdf', mime='application/pdf', key=f'pdf_{uid}')
     if mode == 'Collaborateur CMA':
+        followup(sections, heading, text, uid+situation, case, rows)
         st.download_button('Exporter la synthèse JSON', json.dumps(dict(sections), ensure_ascii=False, indent=2), file_name='Verification_NAFA.json', mime='application/json', key=f'json_{uid}')
 
 
-if page == 'Vérifier un établissement':
+if page == 'Fiches métier':
+    st.subheader('Référentiel des situations')
+    if rows:
+        selected_case = st.selectbox('Choisir un cas', sorted(rows), format_func=lambda k: rows[k][0])
+        show_case(rows, selected_case, day)
+    else:
+        st.info('Passez en mode Collaborateur CMA et chargez le référentiel dans le menu latéral pour consulter une fiche.')
+elif page == 'Vérifier un établissement':
     steps()
     st.subheader('1. Retrouver votre établissement')
     st.write('Saisissez le SIRET figurant sur votre extrait d’immatriculation. Les codes APE et NAFA seront recherchés séparément.')
@@ -74,7 +93,10 @@ if page == 'Vérifier un établissement':
             st.error(str(exc))
     result = st.session_state.get('result')
     if not result:
-        st.info('Sans SIRET ou pour explorer un métier, utilisez « Rechercher un métier / code » dans le menu.')
+        if st.checkbox('Commencer un diagnostic sans SIRET'):
+            guidance([('Consultation', today.strftime('%d/%m/%Y')), ('Établissement', 'Non identifié')], '', [], 'anonymous')
+        else:
+            st.info('Pour explorer un métier, utilisez « Rechercher un métier / code » dans le menu.')
     else:
         uid = 'siret_'+str(st.session_state.get('revision', 0))
         est = result['est'] or {}
