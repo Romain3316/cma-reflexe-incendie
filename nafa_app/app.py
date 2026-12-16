@@ -1,7 +1,8 @@
 import json
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
-from diagnostic import reference, show_case, guided, followup
+from diagnostic import reference, show_case, followup
+from comparison import guided
 import streamlit as st
 from core import DATA, CMA, DGE, INSEE, SIMULATOR, ROUTES, fmt, norm, now, lookup, local_codes, manual_lookup, question
 from pdf_export import make_pdf
@@ -43,18 +44,18 @@ def show_candidates(candidates):
     st.dataframe([{'Code NAFA 2025': fmt(c.get('code')), 'Activité': c.get('libelle', '')} for c in candidates], hide_index=True, use_container_width=True)
 
 
-def guidance(context, code, candidates, uid):
+def guidance(context, code, candidates, uid, comparison=None):
     st.subheader('3. Vérifier la situation et préparer la suite')
     st.info(question(code))
-    notes = st.text_area('Précisions sur l’activité réelle (facultatif)', key=f'notes_{uid}', max_chars=5000, placeholder='Prestations, produits, vente en magasin ou sur les marchés, activités secondaires…')
-    proposed = st.selectbox('Un autre libellé semble-t-il plus adapté ?', ['À déterminer'] + [fmt(c['code'])+' — '+c.get('libelle','') for c in candidates], key=f'proposed_{uid}') if len(candidates) > 1 else 'À déterminer'
     choice = st.radio('Parcours', ['Diagnostic guidé', 'Orientation rapide'], horizontal=True, key='path_'+uid)
     if choice == 'Diagnostic guidé':
-        situation, (heading, text, url), case = guided(uid, rows, day, agent)
+        situation, (heading, text, url), case = guided(uid, rows, day, agent, comparison, len(candidates) > 1)
     else:
         situation = st.selectbox('Quelle situation décrit le mieux votre besoin ?', list(ROUTES), key=f'situation_{uid}')
         heading, text, url = ROUTES[situation]
         case = situation
+    notes = st.text_area('Précisions sur l’activité réelle (facultatif)', key=f'notes_{uid}', max_chars=5000, placeholder='Prestations, produits, vente en magasin ou sur les marchés, activités secondaires…')
+    proposed = st.selectbox('Un autre libellé semble-t-il plus adapté ?', ['À déterminer'] + [fmt(c['code'])+' — '+c.get('libelle','') for c in candidates], key=f'proposed_{uid}') if len(candidates) > 1 else 'À déterminer'
     with st.container(border=True):
         st.markdown('#### '+heading)
         st.write(text)
@@ -145,7 +146,11 @@ elif page == 'Vérifier un établissement':
                     st.write('Origine : '+str(activity.get('origine_regle') or 'Non renseignée'))
                     st.write('Contrôle NAF fourni : '+str(activity.get('controle_naf2025') or 'Non renseigné'))
             context += [('NAFA de départ', fmt(activity.get('code_aprm'))+' — '+str(activity.get('libelle_aprm') or '')), ('NAFA 2025 retourné par CMA France', fmt(activity.get('nafa2025'))+' — '+str(activity.get('libelle_nafa2025') or '')), ('Règle de conversion', str(activity.get('regle_appliquee') or 'Non renseignée')), ('Version', str(art.get('regles_version') or 'Non renseignée')), ('Source', CMA+'/nafa/bascule/etablissement/'+result['siret'])]
-            guidance(context, activity.get('code_aprm',''), activity.get('candidats') or [], uid)
+            pair = None
+            if all(activity.get(k) for k in ('code_aprm','libelle_aprm','nafa2025','libelle_nafa2025')):
+                pair = (fmt(activity['code_aprm'])+' — '+activity['libelle_aprm'],
+                        fmt(activity['nafa2025'])+' — '+activity['libelle_nafa2025'])
+            guidance(context, activity.get('code_aprm',''), activity.get('candidats') or [], uid, pair)
         else:
             st.warning('Aucun NAFA exploitable n’a été retrouvé. Cela ne permet pas de conclure que l’activité est non artisanale. Utilisez la recherche manuelle ou contactez la CMA.')
             guidance(context+[('NAFA', 'Non disponible — aucune attribution déduite')], '', [], uid)
